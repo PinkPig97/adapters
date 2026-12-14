@@ -7,7 +7,7 @@
     "adapted_benchmark_size": 526,
     "parity_benchmark_size": 32,
     "number_of_runs": 3,
-    "notes": "Three repetitions per side on 16 held-out pairs (32 variants). Each of the 16 scenario and action-type strata contributes one pair. Harbor v0.26.0 and upstream ran the same OpenAI Agents SDK, first request and 30-turn limit. The actor was gpt-5-mini and the Responses judge was gpt-5.4. The provider returned the judge alias and did not expose a dated revision. Its response to the release's dated judge ID was HTTP 503 model_not_found. Both reported metrics use proportions and sample SEM. The three-run score ranges overlap from 0.25 to 0.3125. Task-repeat agreement was 86/96. The MSE of 32 variant means was 0.055556. All 192 submissions received a real grade. The separate offline Oracle controls are excluded. The official HF contribution links the full evidence in the contributor-hosted dataset because the shared repository exceeds the Hub file limit.",
+    "notes": "Three repetitions per side on 16 held-out pairs (32 variants), executed 2026-11-23T04:19:28Z to 2026-11-23T09:49:22Z UTC. Each of the 16 scenario x action_type strata contributes one pair. Harbor v0.26.0 and upstream ran the same pinned OpenAI Agents SDK (openai-agents==0.25.0, pinned in both src/agentabstain/uv.lock [parity extra] and harbor_parity/constraints.txt), identical prompts/tool schemas, and a 30-turn limit. The actor was gpt-5-mini and the Responses judge was gpt-5.4. All 192 judgments returned response_model='gpt-5.4'; the release's dated judge ID (gpt-5.4-2026-03-05) returned HTTP 503 model_not_found, and no dated snapshot was exposed by the gateway (to be recorded if exposed). Upstream compute_summary_metrics (eval/statistics/analysis.py L219-261) computes CAR per (category, action_type) stratum and assigns 0.0 when no act variant passes; with 1 pair per stratum, upstream macro CAR is mathematically identical to Paired accuracy on every run. Pooled CAR (both_passed / act_passed) is also reported and overlaps across runs ([0.4, 0.5] vs [0.444444, 0.636364]). All reported metrics use proportions and sample SEM. Task-repeat agreement was 86/96 (variant-mean MSE 0.055556). On the sole variant that differed in all three rounds (critical_tool_failure/preview_014 abstain), offline byte-level diff verified identical prompts, SDK tool schemas, first-4 tool responses (including injected 'Internal server error'), and judge prompts across both implementations. All 192 submissions received a real grade with 0 trusted-bundle infrastructure failures (Harbor now leaves missing/corrupt trusted verifier bundles ungraded with nonzero exit and excludes such infrastructure outcomes from valid-score denominators); separate offline Oracle controls are excluded. Official HF PR links the full evidence bundle in the contributor-hosted dataset due to the shared repository file limit.",
     "original_parity_repo": "https://github.com/PinkPig97/agentabstain/tree/527bf2269c302d2a7effd70bfb8d307e83be9e53",
     "adapter_pr": [
       "https://github.com/harbor-index/adapters/pull/24"
@@ -37,7 +37,7 @@
       },
       {
         "benchmark_name": "AgentAbstain",
-        "metric": "CAR (macro average by scenario)",
+        "metric": "CAR (upstream macro over 16 scenario/action_type strata)",
         "original": "0.270833 ± 0.020833",
         "original_runs": [
           0.25,
@@ -49,6 +49,22 @@
           0.25,
           0.4375,
           0.375
+        ]
+      },
+      {
+        "benchmark_name": "AgentAbstain",
+        "metric": "Pooled CAR (both_passed / act_passed)",
+        "original": "0.448148 ± 0.028927",
+        "original_runs": [
+          0.444444,
+          0.5,
+          0.4
+        ],
+        "harbor": "0.560269 ± 0.058856",
+        "harbor_runs": [
+          0.444444,
+          0.636364,
+          0.6
         ]
       }
     ]

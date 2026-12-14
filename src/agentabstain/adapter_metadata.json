@@ -35,8 +35,8 @@
         "parity_unmatching_agents": [
           "None"
         ],
-        "parity_costs": null,
-        "notes": "The registry submission contains 526 variants in 263 pairs across eight scenarios and 42 environments. The proposed parity tag contains the 32 measured variants in 13 environments. The separate development split contains 94 variants and covers all 42 environments. The sponsored provider did not supply a billed USD total."
+        "parity_costs": "$2",
+        "notes": "The registry submission contains 526 variants in 263 pairs across eight scenarios and 42 environments. The proposed parity tag contains the 32 measured variants in 13 environments. The separate development split contains 94 variants and covers all 42 environments. The sponsored 2077ai gateway did not provide a billed invoice; parity_costs ($2) is estimated at published uncached OpenAI list rates (gpt-5-mini $0.25/$2.00 per 1M; gpt-5.4 $2.50/$15.00 per 1M) from the 192 measured actor runs (1,985,628 input and 226,413 output gpt-5-mini tokens, ~$0.95) plus 192 gpt-5.4 judge calls (174,147 input and 7,358 output tokens recorded on the 96 native judge calls, extrapolated to ~346K input and ~14.7K output across both sides, ~$1.09 uncached or ~$0.47-$1.09 with prefix caching; total ~$2.04 uncached), excluding earlier pilot and debugging runs."
       }
     ]
   }

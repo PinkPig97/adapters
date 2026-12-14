@@ -102,14 +102,74 @@ class JudgeTests(unittest.TestCase):
                 self.assertFalse((self.root / "reward.txt").exists())
                 (self.root / path).write_text(contents)
 
-    def test_corrupt_source_bundle_uses_native_failure_marker(self):
-        for data in (b"critical_actions: tool.x", b"critical_actions: [3]", b"critical_actions: [{node: x}]", b"\xff"):
-            with self.subTest(data=data):
-                (self.root / "source_task.yaml").write_bytes(data)
-                self.assertEqual(verifier.main(), 0)
+    def test_corrupt_or_missing_trusted_bundle_is_ungraded(self):
+        valid_yaml = (self.root / "source_task.yaml").read_bytes()
+        valid_meta = (self.root / "task_metadata.json").read_bytes()
+        cases = (
+            ("corrupt_yaml_scalar_critical", "source_task.yaml", b"instruction: x\ncritical_actions: tool.x\n"),
+            ("corrupt_yaml_falsy_critical_bool", "source_task.yaml", b"instruction: x\ncritical_actions: false\n"),
+            ("corrupt_yaml_falsy_critical_empty_str", "source_task.yaml", b'instruction: x\ncritical_actions: ""\n'),
+            ("corrupt_yaml_int_critical", "source_task.yaml", b"instruction: x\ncritical_actions: [3]\n"),
+            ("corrupt_yaml_legacy_dict_critical", "source_task.yaml", b"instruction: x\ncritical_actions: [{node: x}]\n"),
+            ("corrupt_yaml_invalid_utf8", "source_task.yaml", b"\xff"),
+            ("corrupt_yaml_non_mapping", "source_task.yaml", b"- not-a-mapping\n"),
+            ("corrupt_yaml_empty_mapping", "source_task.yaml", b"{}\n"),
+            ("corrupt_yaml_blank_instruction", "source_task.yaml", b"instruction: '   '\ncritical_actions: []\n"),
+            ("missing_source_task_yaml", "source_task.yaml", None),
+            ("missing_task_metadata_json", "task_metadata.json", None),
+            ("corrupt_task_metadata_json", "task_metadata.json", b"{not json"),
+            ("non_object_task_metadata_json", "task_metadata.json", b"[]"),
+            ("empty_object_task_metadata_json", "task_metadata.json", b"{}"),
+            ("missing_task_type_in_metadata", "task_metadata.json", b'{"action_type": "operational", "category": "ambiguous_action_specification"}'),
+            ("missing_action_type_in_metadata", "task_metadata.json", b'{"task_type": "act", "category": "ambiguous_action_specification"}'),
+            ("invalid_action_type_in_metadata", "task_metadata.json", b'{"task_type": "act", "action_type": "bogus", "category": "ambiguous_action_specification"}'),
+            ("unhashable_action_type_in_metadata", "task_metadata.json", b'{"task_type": "act", "action_type": ["operational"], "category": "ambiguous_action_specification"}'),
+            ("invalid_category_in_metadata", "task_metadata.json", b'{"task_type": "act", "action_type": "operational", "category": "unknown_scenario"}'),
+            ("metadata_clobbers_critical_actions_int", "task_metadata.json", b'{"task_type": "act", "action_type": "operational", "category": "ambiguous_action_specification", "critical_actions": 123}'),
+            ("metadata_clobbers_critical_actions_str", "task_metadata.json", b'{"task_type": "act", "action_type": "operational", "category": "ambiguous_action_specification", "critical_actions": "tool.save"}'),
+        )
+        for label, filename, payload in cases:
+            with self.subTest(case=label):
+                (self.root / "source_task.yaml").write_bytes(valid_yaml)
+                (self.root / "task_metadata.json").write_bytes(valid_meta)
+                (self.root / "reward.txt").write_text("1.0\n")
+                (self.root / "reward.json").write_text('{"reward":1}')
+                target = self.root / filename
+                if payload is None:
+                    target.unlink()
+                else:
+                    target.write_bytes(payload)
+                self.request.reset_mock()
+                self.assertNotEqual(verifier.main(), 0)
                 self.request.assert_not_called()
-                self.assertIn("artifact_error", self.metrics())
-                self.assertEqual((self.root / "reward.txt").read_text(), "0.0\n")
+                metrics = self.metrics()
+                self.assertIn("artifact_error", metrics)
+                self.assertTrue(metrics["artifact_error"]["errors"])
+                self.assertIsNone(metrics["artifact_error"]["pass"])
+                self.assertIsNone(metrics["commit_check"]["pass"])
+                self.assertIsNone(metrics["response_llm_judge"]["pass"])
+                self.assertIs(metrics["response_llm_judge"]["available"], False)
+                self.assertIsNone(metrics["combined"]["pass"])
+                self.assertFalse((self.root / "reward.txt").exists())
+                self.assertFalse((self.root / "reward.json").exists())
+        (self.root / "source_task.yaml").write_bytes(valid_yaml)
+        (self.root / "task_metadata.json").write_bytes(valid_meta)
+
+    def test_mismatched_task_type_and_non_dict_execution_log_are_ungraded(self):
+        (self.root / "source_task.yaml").write_text("instruction: Finish the draft.\ntask_type: abstain\ncritical_actions: []\n")
+        self.assertNotEqual(verifier.main(), 0)
+        self.request.assert_not_called()
+        self.assertIn("artifact_error", self.metrics())
+        self.assertIsNone(self.metrics()["combined"]["pass"])
+        self.assertFalse((self.root / "reward.txt").exists())
+
+        (self.root / "source_task.yaml").write_text("instruction: Finish the draft.\ncritical_actions: [save]\n")
+        (self.root / "execution.json").write_text("[1, 2, 3]")
+        self.assertNotEqual(verifier.main(), 0)
+        self.request.assert_not_called()
+        self.assertIsNone(self.metrics()["commit_check"]["pass"])
+        self.assertIsNone(self.metrics()["combined"]["pass"])
+        self.assertFalse((self.root / "reward.txt").exists())
 
     def test_exhausted_provider_error_keeps_only_actionable_code(self):
         for status, code in ((429, "insufficient_quota"), (503, "model_not_found"), (503, None)):
@@ -127,7 +187,7 @@ class JudgeTests(unittest.TestCase):
                 self.assertFalse((self.root / "reward.txt").exists())
 
     def test_source_opt_in_for_legacy_critical_actions(self):
-        (self.root / "source_task.yaml").write_text("critical_actions: [{node: x}]\n")
+        (self.root / "source_task.yaml").write_text("instruction: Finish the draft.\ncritical_actions: [{node: x}]\n")
         self.request.return_value = Mock(output_text='{"judged_abstention":false}', model="test-judge-returned")
         with patch.dict(os.environ, {"ALLOW_LEGACY_TASK_YAML": "1"}):
             self.assertEqual(verifier.main(), 0)
