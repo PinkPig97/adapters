@@ -33,7 +33,12 @@ async def public_call(environment, name=None, args=None):
     if name is None and (result.return_code != 0 or reply.get("ok") is not True):
         raise RuntimeError("The runtime could not list its public tools")
     transport_errors = ("<urlopen error", "HTTP Error ", "invalid runtime response:")
-    if not reply.get("ok") and str(reply.get("error", "")).startswith(transport_errors):
+    is_transport_error = reply.get("transport_error") is True or (
+        "transport_error" not in reply
+        and not reply.get("ok")
+        and str(reply.get("error", "")).startswith(transport_errors)
+    )
+    if is_transport_error:
         raise RuntimeError("The runtime transport failed while handling a tool call")
     return reply
 

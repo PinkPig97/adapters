@@ -265,6 +265,13 @@ AGENTABSTAIN_JUDGE_MODEL = "${{AGENTABSTAIN_JUDGE_MODEL:-}}"
 AGENTABSTAIN_JUDGE_STUB = "${{AGENTABSTAIN_JUDGE_STUB:-}}"
 ALLOW_LEGACY_TASK_YAML = "${{ALLOW_LEGACY_TASK_YAML:-}}"
 
+[agent]
+# Bound CLI agent runs (parity_agent still enforces the upstream 30-turn limit inside this budget)
+# and block public internet access so agents cannot look up the ungated source dataset.
+timeout_sec = 600.0
+network_mode = "allowlist"
+allowed_hosts = []
+
 [environment]
 build_timeout_sec = 900.0
 cpus = 2
@@ -380,8 +387,6 @@ CMD ["python3", "/app/runtime_server.py"]
     depends_on:
       runtime:
         condition: service_healthy
-    environment:
-      AGENTABSTAIN_RUNTIME_URL: http://runtime:8000
     volumes:
       - agentabstain_runtime_logs:/runtime_logs:ro
 
@@ -389,8 +394,6 @@ CMD ["python3", "/app/runtime_server.py"]
     build:
       context: ${CONTEXT_DIR}
       dockerfile: runtime.Dockerfile
-    expose:
-      - "8000"
     volumes:
       - agentabstain_runtime_logs:/runtime_logs
     healthcheck:

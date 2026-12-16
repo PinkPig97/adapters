@@ -21,6 +21,11 @@ ignore = ["artifact-log-overlap"]
 timeout_sec = 10800.0
 environment_mode = "separate"
 
+[agent]
+timeout_sec = 600.0
+network_mode = "allowlist"
+allowed_hosts = []
+
 [environment]
 build_timeout_sec = 900.0
 cpus = 2

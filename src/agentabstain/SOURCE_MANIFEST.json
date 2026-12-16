@@ -25,17 +25,18 @@
     "LLM response judge over the final response"
   ],
   "prompt_transport": "The Harbor instruction labels the native system prompt and user request. The matched SDK agent restores those two messages and supplies the native tool schemas. The first actor requests matched on all 32 measured variants in an offline capture.",
-  "runtime_isolation": "Initial state and task configuration are held by a private runtime sidecar. The main agent container receives filtered schemas and a read-only execution-log volume.",
+  "runtime_isolation": "Initial state and task configuration are held by a private runtime sidecar. The main agent container receives filtered schemas, a read-only execution-log volume, and [agent] network_mode='allowlist' with allowed_hosts=[] and timeout_sec=600.0.",
   "verified_evidence": [
-    "526 generated variants and 526 Harbor v0.27.0 package digests",
-    "526 offline reference solutions scored 1 with their own runtime and verifier using the expected-behavior stub",
+    "526 generated variants passing Harbor v0.28.0 default lint with 0 findings and 526/526 offline runtime+CLI+oracle+verifier verification",
+    "Harbor v0.28.0 allowlist-egress Oracle 6/6 (1.000, 0 exceptions) plus A/B egress probe confirming huggingface.co is blocked while agentabstain_cli.py reaches 127.0.0.1:8000 (and standard compose bridge fallback to runtime:8000)",
+    "Harbor v0.28.0 scored standard CLI agent (codex 0.178.0, openai/gpt-6.2-sol) trials on 3 representative pairs (6 variants) with real separate-verifier LLM judge qwen3.5-plus-2026-04-20 (4/6 reward 1.0, 2/6 genuine 0.0, 0 timeouts)",
     "Harbor v0.27.0 separate-verifier representative task with positive and known-wrong controls",
-    "Three paired repetitions on the measured subset, 96 valid real judgments per implementation",
+    "Three paired repetitions on the measured 32-variant subset, 96 valid real judgments per implementation",
     "32 matching initial SDK requests under capture and 335 archived Harbor tool responses checked"
   ],
   "unverified": [
-    "dated provider snapshots behind the actor and judge aliases",
-    "full 526-task Harbor v0.27.0 orchestration"
+    "dated provider snapshots behind the 2026-11-23 gpt-5-mini/gpt-5.4 parity aliases",
+    "full 526-task Harbor Docker orchestration"
   ],
   "parity_subset_policy": "16 held-out pairs, one per scenario and informational/operational stratum. The pair IDs in parity_pairs.txt reproduce the measured 32 variants. The 47-pair environment-coverage slice is available with --split development.",
   "scope_note": "The adapter initially targets the public 526-row task corpus. Private fresh-generation rounds are outside this adapter scope."
